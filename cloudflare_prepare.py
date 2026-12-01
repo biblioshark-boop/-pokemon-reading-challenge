@@ -159,7 +159,7 @@ text = text.replace('</head>', '<link rel="stylesheet" href="assets/delibird-win
 body_close = text.rfind('</body>')
 if body_close == -1:
     raise SystemExit('ERROR: Winter event could not locate the document body closing tag.')
-text = text[:body_close] + '<script defer src="rf-delibird-winter.js?v=20261201"></script>' + text[body_close:]
+text = text[:body_close] + '<script defer src="rf-delibird-winter.js?v=2026120102"></script>' + text[body_close:]
 date_anchor = 'const titleValue=cleanPastedBookText(bookTitle.value).trim();'
 if text.count(date_anchor) != 1:
     raise SystemExit('ERROR: Winter book date validation anchor changed.')

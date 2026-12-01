@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   let panel, state, busy = false, testing = false, account = null, lastRefresh = 0;
+  let ownerExpanded = false, selectedReward = '';
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
   const button = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.addEventListener('click', fn); return b; };
   const dateLabel = value => new Date(value+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
@@ -40,10 +41,18 @@
     const submit=el('button','Record Book');submit.type='submit';form.append(submit);const msg=el('p');msg.setAttribute('role','status');form.append(msg);content.append(form);
     form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;try{state=await call('book',Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value])));render();msg.textContent='Book recorded. Duplicate readings do not earn another gift.';}catch(err){msg.textContent=err.message;}finally{submit.disabled=false;}});
   }
-  async function openGift(force){
-    if(busy||!state?.available?.length)return;busy=true;render();
-    const id=state.available[0];const started=Date.now();panel.classList.add('rf-winter-sparkling');
+  async function openGift(force, generate=false){
+    if(busy||!state?.visible)return;
+    if(generate&&(!state.owner||!state.test))return;
+    if(!generate&&!state.available?.length)return;
+    busy=true;render();
+    const started=Date.now();panel.classList.add('rf-winter-sparkling');
     try{
+      if(generate&&!state.available?.length){
+        state=await call('book',{title:'Test '+crypto.randomUUID(),author:'Simulation',date:state.today});
+      }
+      const id=state.available?.[0];
+      if(!id)throw Error('No eligible simulated gift was generated. Check the event dates.');
       state=await call('open',{gift_id:id,force});
       if(!state.test&&state.reward?.kind==='shiny'){await loadSave();renderHome();}
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches)await new Promise(resolve=>setTimeout(resolve,Math.max(0,650-(Date.now()-started))));
@@ -52,12 +61,15 @@
     finally{busy=false;panel.classList.remove('rf-winter-sparkling');render();}
   }
   function ownerControls(){
-    const controls=el('details',null,'rf-winter-owner');controls.append(el('summary','Owner event controls'));
+    const controls=el('details',null,'rf-winter-owner');controls.open=ownerExpanded;controls.append(el('summary','Owner event controls'));
+    controls.addEventListener('toggle',()=>{if(controls.isConnected)ownerExpanded=controls.open;});
     controls.append(el('p',state.test?'SIMULATION ONLY — no real rewards or book records are altered.':'Live mode. Public members can access the event during its dates.'));
     if(state.active)controls.append(button(state.test?'Switch to real event':'Switch to simulation',async()=>{testing=!state.test;await refresh(true);}));
     if(state.test){
-      const select=el('select');for(const [k,v] of [['','Random'],['500','500 Points'],['1000','1,000 Points'],['5000','5,000 Points'],['10000','10,000 Points'],['ticket','Shiny Ticket'],['shiny-caught','Shiny — caught'],['shiny-saved','Shiny — saved']]){const o=el('option',v);o.value=k;select.append(o);}
-      controls.append(select,button('Open simulated reward',()=>openGift(select.value)),button('Generate test gift',async()=>{try{state=await call('book',{title:'Test '+crypto.randomUUID(),author:'Simulation',date:state.today});render();}catch(e){toast(e.message);}}),button('Reset test data',async()=>{if(confirm('Reset simulated books and rewards only?')){state=await call('reset');render();}}));
+      const select=el('select');select.setAttribute('aria-label','Simulated reward');for(const [k,v] of [['','Random'],['500','500 Points'],['1000','1,000 Points'],['5000','5,000 Points'],['10000','10,000 Points'],['ticket','Shiny Ticket'],['shiny-caught','Shiny — caught'],['shiny-saved','Shiny — saved']]){const o=el('option',v);o.value=k;select.append(o);}
+      select.value=selectedReward;select.addEventListener('change',()=>{selectedReward=select.value;});
+      const simulate=button(busy?'Opening…':'Generate simulated reward',()=>openGift(select.value,true));simulate.disabled=busy;
+      controls.append(select,simulate,button('Generate test gift',async()=>{try{state=await call('book',{title:'Test '+crypto.randomUUID(),author:'Simulation',date:state.today});render();}catch(e){toast(e.message);}}),button('Reset test data',async()=>{if(confirm('Reset simulated books and rewards only?')){state=await call('reset');render();}}));
     }
     const start=el('input'),end=el('input'),fallback=el('input');start.type=end.type='date';start.value=state.starts_on;end.value=state.ends_on;fallback.type='number';fallback.min=1;fallback.value=state.fallback_points;
     for(const [label,input] of [['Starts',start],['Ends',end],['Exhausted shiny pool fallback Points',fallback]]){const wrap=el('label',label);wrap.append(input);controls.append(wrap);}
@@ -65,6 +77,7 @@
   }
   function render(){
     if(!panel)return;panel.hidden=!state?.visible;if(panel.hidden)return;
+    const existing=panel.querySelector('.rf-winter-owner');if(existing){ownerExpanded=existing.open;selectedReward=existing.querySelector('select')?.value??selectedReward;}
     panel.replaceChildren();const heading=el('div',null,'rf-winter-heading');heading.append(el('h2','❄ Delibird’s Winter Surprise ❄'),el('p',`${dateLabel(state.starts_on)} – ${dateLabel(state.ends_on)}`));if(state.test)heading.append(el('strong','OWNER PREVIEW • SIMULATED REWARDS'));panel.append(heading);
     const scene=el('div',null,'rf-winter-scene');const art=el('img');art.src='assets/delibird/delibird.png';art.alt='Delibird holding a sack of presents';scene.append(art);
     const sack=button('✦',()=>openGift(),'rf-winter-sack');sack.setAttribute('aria-label','Open Delibird’s sack of presents');sack.disabled=busy||!state.available?.length;scene.append(sack);panel.append(scene);
@@ -75,11 +88,13 @@
     const actions=el('div',null,'rf-winter-actions');actions.append(button('Gift History',history),button('Record Book',book));info.append(actions);panel.append(info);if(state.owner)panel.append(ownerControls());
   }
   async function refresh(force=false){
-    const uid=currentUser();if(uid!==account){account=uid;state=null;testing=false;if(panel)panel.hidden=true;lastRefresh=0;}
+    const uid=currentUser();if(uid!==account){account=uid;state=null;testing=false;ownerExpanded=false;selectedReward='';if(panel){panel.hidden=true;panel.replaceChildren();}lastRefresh=0;}
     if(!uid||busy||(!force&&Date.now()-lastRefresh<30000))return;
+    // Passive polling must not replace open controls or discard their input.
+    if(!force&&panel?.querySelector('.rf-winter-owner[open]'))return;
     const anchor=document.getElementById('homeLatestUpdate');if(!anchor)return;
     if(!panel){panel=el('section',null,'rf-winter-panel');panel.hidden=true;anchor.before(panel);}
-    lastRefresh=Date.now();try{const data=await call('state');if(uid!==currentUser()||busy)return;state=data;render();}catch(err){console.warn('Winter event unavailable',err.message);}
+    lastRefresh=Date.now();try{const data=await call('state');if(uid!==currentUser()||busy||(!force&&panel.querySelector('.rf-winter-owner[open]')))return;state=data;render();}catch(err){console.warn('Winter event unavailable',err.message);}
   }
   window.rfDelibirdRefresh=()=>refresh(true);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true);});
