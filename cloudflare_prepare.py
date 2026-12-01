@@ -30,6 +30,12 @@ for index, change in enumerate(changes, start=1):
 
 prompt_patch = ROOT / "pokemon-prompt-shiny.patch.json"
 for index, change in enumerate(json.loads(prompt_patch.read_text(encoding="utf-8")), start=1):
+    # Evolution Lab added a catch hook after this patch was authored. Preserve it
+    # on both sides of the exact-match patch rather than replacing the newer hook.
+    if index == 1:
+        catch_anchor = ' if(!wasCaught&&e.caught&&e.safariMarked)e.safariCatch=true;'
+        evolution_hook = '\n if(!wasCaught&&e.caught&&!e.safariMarked)rfEvolutionTestOnCatch(p);'
+        change = {k: v.replace(catch_anchor, catch_anchor + evolution_hook, 1) for k, v in change.items()}
     if text.count(change["old"]) != 1:
         raise SystemExit(f"ERROR: Prompt shiny patch #{index} context changed; review before deploying.")
     text = text.replace(change["old"], change["new"], 1)
@@ -152,6 +158,38 @@ text = text.replace(runtime_anchor, runtime_guard, 1)
 
 import shutil
 shutil.copyfile(ROOT / "rf-challenge-welcome.js", ROOT / "dist" / "rf-challenge-welcome.js")
+shutil.copyfile(ROOT / "rf-delibird-winter.js", ROOT / "dist" / "rf-delibird-winter.js")
+shutil.copyfile(ROOT / "styles" / "delibird-winter.css", ROOT / "dist" / "assets" / "delibird-winter.css")
+# Keep the event optional and independent of the trainer-card renderer.
+text = text.replace('</head>', '<link rel="stylesheet" href="assets/delibird-winter.css?v=20261201"></head>', 1)
+text = text.replace('</body>', '<script defer src="rf-delibird-winter.js?v=20261201"></script></body>', 1)
+date_anchor = 'const titleValue=cleanPastedBookText(bookTitle.value).trim();'
+if text.count(date_anchor) != 1:
+    raise SystemExit('ERROR: Winter book date validation anchor changed.')
+text = text.replace(date_anchor, date_anchor + '''\nconst finishDate=document.getElementById("bookDateRead")?.value||"";
+const centralToday=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+if(finishDate && finishDate>centralToday){toast("Date Read cannot be in the future.");return;}''', 1)
+book_anchor = 'rating:bookRatingValue(previous)};'
+if text.count(book_anchor) != 1:
+    raise SystemExit('ERROR: Winter stable reading identity anchor changed.')
+text = text.replace(book_anchor, '''rating:bookRatingValue(previous),winterReadingId:previous?.winterReadingId||(previous?.dateRead&&normalizedBookIdentity(previous)?"legacy:"+currentPokemonId+":"+normalizedBookIdentity(previous).replace("|||"," "+String.fromCharCode(31))+":"+previous.dateRead:"id:"+crypto.randomUUID())};''', 1)
+saved_anchor = 'toast("Book saved");'
+if text.count(saved_anchor) != 1:
+    raise SystemExit('ERROR: Winter saved book refresh anchor changed.')
+text = text.replace(saved_anchor, saved_anchor+'window.rfDelibirdRefresh?.();', 1)
+gym_changes = [
+    ('<input id="gymBookCover" placeholder="Cover URL (optional)">', '<label for="gymBookDateRead">Date Finished (required for winter gifts)</label><input id="gymBookDateRead" type="date"><input id="gymBookCover" placeholder="Cover URL (optional)">'),
+    ('gymBookTitle.value="";gymBookAuthor.value="";gymBookCover.value="";', 'gymBookTitle.value="";gymBookAuthor.value="";gymBookCover.value="";document.getElementById("gymBookDateRead").value="";'),
+    ('const cover=gymBookCover.value.trim();', 'const cover=gymBookCover.value.trim();\nconst dateRead=document.getElementById("gymBookDateRead").value;\nconst today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());\nif(dateRead&&dateRead>today)return toast("Date Finished cannot be in the future.");'),
+    ('const probe={books:[{title,author}]};', 'const probe={books:[{title,author,dateRead}]};'),
+    ('book_cover_url:cover||null\n},{keepModalOpen:useForDex});','book_cover_url:cover||null,book_date_read:dateRead||null\n},{keepModalOpen:useForDex});'),
+    ('const gymBook={title,author,cover};','const gymBook={title,author,cover,dateRead,winterReadingId:"id:"+crypto.randomUUID()};'),
+    ('completion_source:null,book_title:null,book_author:null,book_cover_url:null,updated_at:now','completion_source:null,book_title:null,book_author:null,book_cover_url:null,book_date_read:null,updated_at:now'),
+]
+for old, new in gym_changes:
+    if text.count(old) != 1:
+        raise SystemExit('ERROR: Winter gym book context changed: '+old[:80])
+    text = text.replace(old,new,1)
 DIST_INDEX.write_text(text, encoding="utf-8")
 if DIST_INDEX.stat().st_size > MAX_CF_ASSET:
     raise SystemExit("ERROR: Prepared index.html exceeds Cloudflare's 25 MiB limit after save conflict guard.")
