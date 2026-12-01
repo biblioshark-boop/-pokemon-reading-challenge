@@ -30,12 +30,6 @@ for index, change in enumerate(changes, start=1):
 
 prompt_patch = ROOT / "pokemon-prompt-shiny.patch.json"
 for index, change in enumerate(json.loads(prompt_patch.read_text(encoding="utf-8")), start=1):
-    # Evolution Lab added a catch hook after this patch was authored. Preserve it
-    # on both sides of the exact-match patch rather than replacing the newer hook.
-    if index == 1:
-        catch_anchor = ' if(!wasCaught&&e.caught&&e.safariMarked)e.safariCatch=true;'
-        evolution_hook = '\n if(!wasCaught&&e.caught&&!e.safariMarked)rfEvolutionTestOnCatch(p);'
-        change = {k: v.replace(catch_anchor, catch_anchor + evolution_hook, 1) for k, v in change.items()}
     if text.count(change["old"]) != 1:
         raise SystemExit(f"ERROR: Prompt shiny patch #{index} context changed; review before deploying.")
     text = text.replace(change["old"], change["new"], 1)

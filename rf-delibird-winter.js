@@ -44,9 +44,8 @@
     if(busy||!state?.available?.length)return;busy=true;render();
     const id=state.available[0];const started=Date.now();panel.classList.add('rf-winter-sparkling');
     try{
-      if(!state.test)await saveNow();
       state=await call('open',{gift_id:id,force});
-      if(!state.test&&state.reward?.kind==='shiny')await loadSave();
+      if(!state.test&&state.reward?.kind==='shiny'){await loadSave();renderHome();}
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches)await new Promise(resolve=>setTimeout(resolve,Math.max(0,650-(Date.now()-started))));
       if(state.reward){const content=dialog(state.test?'Simulated winter surprise':'Your winter surprise!');content.append(rewardNode(state.reward));}
     }catch(err){dialog('Gift opening').append(el('p',err.message+' Your gift is safe if the reward did not complete. Check Gift History before retrying.'));}
