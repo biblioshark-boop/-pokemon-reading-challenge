@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { guestResponse } from '../public-guest-mode.js';
+import { guestResponse, guestVersionResponse } from '../public-guest-mode.js';
 
 const kinds=['about','explore','shop','pokemon','dino'];
 for(const kind of kinds){
@@ -78,4 +78,14 @@ test('existing informational FAQ and sample visual elements are available',async
   assert.match(explore,/seven days/);
   assert.match(explore,/30 days/);
   assert.match(explore,/No countdown/);
+});
+
+test('owner build metadata remains available without serving the member UI',async()=>{
+  for(const html of ['<!-- RF_BUILD:123 --><!-- RF_PATCH_NAME:Fixture build --><body>member fixture</body>','<script>const RF_BUILD = "DINO-108"; const RF_PATCH_NAME = "Fixture museum";</script>']){
+    const response=await guestVersionResponse(new Request('https://thereadingfrenzy.com/pokemon/?_rfversioncheck=1'),{ASSETS:{fetch:()=>new Response(html)}});
+    assert.equal(response.status,200);
+    const body=await response.text();
+    assert.match(body,/rf-build/);assert.match(body,/rf-patch-name/);
+    assert.doesNotMatch(body,/member fixture|<script>/);
+  }
 });

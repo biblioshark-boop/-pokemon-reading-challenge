@@ -86,3 +86,19 @@ export function guestResponse(kind,checkSession=false){
  const [title,copy,art,content,returnTo]=info;
  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' | Reading Frenzy</title>'+stylesheet+'</head><body><header><a href="'+hub+'/" aria-label="Reading Frenzy home">'+hubImage('images/reading-frenzy-logo.png','Reading Frenzy')+'</a>'+nav+'</header><main>'+hero(title,copy,art,returnTo,kind==='about')+sectionNav(kind)+content()+'</main><footer><a href="'+hub+'/about">About Reading Frenzy</a> · <a href="'+hub+'/#faq">FAQ</a> · <a href="'+hub+'/">Reading Frenzy Home</a></footer>'+buttonDialog(returnTo)+previewScript+(checkSession?memberBoot:'')+'</body></html>',{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
+
+// Preserve the existing owner build check without returning the member shell to
+// a public metadata-only request.
+export async function guestVersionResponse(request,env){
+ const assetUrl=new URL(request.url);assetUrl.pathname='/';assetUrl.search='';
+ const asset=await env.ASSETS.fetch(new Request(assetUrl.toString(),request));
+ if(!asset.ok)return new Response('Build unavailable',{status:502});
+ const html=await asset.text();
+ const build=html.match(/RF_BUILD:\s*([\w-]+)/)?.[1]||html.match(/const\s+RF_BUILD\s*=\s*["']([^"']+)["']/)?.[1];
+ const patch=html.match(/RF_PATCH_NAME:\s*([^<]+?)\s*-->/)?.[1]?.trim()||html.match(/const\s+RF_PATCH_NAME\s*=\s*["']([^"']+)["']/)?.[1];
+ if(!build||!patch)return new Response('Build markers unavailable',{status:502});
+ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+ const safeBuild=escape(build).replaceAll('--','–'),safePatch=escape(patch).replaceAll('--','–');
+ const body='<!doctype html><!-- RF_BUILD:'+safeBuild+' --><!-- RF_PATCH_NAME:'+safePatch+' --><meta name="rf-build" content="'+safeBuild+'"><meta name="rf-patch-name" content="'+safePatch+'">';
+ return new Response(body,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}});
+}
