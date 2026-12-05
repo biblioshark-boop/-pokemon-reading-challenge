@@ -65,3 +65,17 @@ test('mocked session routing checks the user before opening the member runtime',
     else assert.equal(destination,null);
   }
 });
+
+test('existing informational FAQ and sample visual elements are available',async()=>{
+  const pokemon=await guestResponse('pokemon').text();
+  assert.match(pokemon,/What is the Pokémon Reading Challenge\?/);
+  assert.match(pokemon,/Safari Zone/);
+  const dino=await guestResponse('dino').text();
+  assert.match(dino,/How Do I Unlock More Museum Space\?/);
+  assert.match(dino,/Curator Ranks/);
+  const explore=await guestResponse('explore').text();
+  assert.match(explore,/Find a Signal/);
+  assert.match(explore,/seven days/);
+  assert.match(explore,/30 days/);
+  assert.match(explore,/No countdown/);
+});
