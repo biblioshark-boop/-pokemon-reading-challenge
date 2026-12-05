@@ -1,0 +1,45 @@
+name: Validate Public Guest Mode (no deploy)
+on:
+  pull_request:
+    paths:
+      - 'public-guest-mode.js'
+      - 'tests/public-guest-**'
+      - '*worker.js'
+      - 'index.html'
+      - 'shop-live-launch.js'
+      - '.github/workflows/validate-public-guest.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare Cloudflare assets (no deployment)
+        run: python3 cloudflare_prepare.py
+      - name: Check public route and session fixtures
+        run: node --test tests/public-guest-mode.test.mjs tests/public-guest-routing.test.mjs
+      - name: Install browser fixture test dependency
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Check guest desktop and mobile browser fixtures
+        run: node tests/public-guest-browser.cjs
+      - name: Run existing challenge JavaScript test suite
+        shell: bash
+        run: |
+          failed=0
+          for test in tests/*.cjs; do
+            case "$test" in
+              tests/public-guest-browser.cjs) continue ;;
+              tests/achievement-card-catalog-extraction.cjs|tests/achievement-membership-extraction.cjs|tests/gym-list-extraction.cjs|tests/my-team-page-extraction.cjs|tests/team-cheer-extraction.cjs|tests/team-star-art-extraction.cjs)
+                echo "::warning file=$test::Historical extraction comparison requires an original pre-extraction baseline not checked into this repository; cannot run in a clean checkout."
+                continue ;;
+            esac
+            node "$test" || failed=1
+          done
+          exit "$failed"

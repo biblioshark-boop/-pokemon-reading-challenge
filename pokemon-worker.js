@@ -1,3 +1,4 @@
+import { guestResponse, guestVersionResponse } from './public-guest-mode.js';
 // RF_WORKER_PATCH: Shared username management moved to Hub — 2026-09-26
 // RF_WORKER_PATCH: Locked achievement progress — 2026-09-25
 // RF_WORKER_PATCH: Restore Pokémon settings; narrow local admin-control hiding — 2026-09-25
@@ -78,10 +79,11 @@ function addSharedAuthShell(response) {
                 finished = true;
                 document.getElementById('rf-shared-auth-gate')?.remove();
                 document.documentElement.style.visibility = 'visible';
+                const canonical=new URL(location.href);canonical.searchParams.delete('rf_member');history.replaceState(history.state,'',canonical.pathname+canonical.search+canonical.hash);
               }
 
               function returnToHub() {
-                location.replace('/');
+                location.replace('/pokemon/?rf_guest=1'+location.hash);
               }
 
 
@@ -433,6 +435,11 @@ function addSharedAuthShell(response) {
                     returnToHub();
                     return;
                   }
+                  // The member-route hint is not authorization. Verify the existing account before revealing member UI.
+                  const {data:verified,error:verificationError}=await client.auth.getUser();
+                  if(verificationError||!verified?.user||verified.user.is_anonymous===true||verified.user.id!==data.session.user.id){
+                    clearTimeout(safety);returnToHub();return;
+                  }
 
                   applyHubAccountUi();
                   await refreshGlobalMaintenance(client);
@@ -478,6 +485,10 @@ export default {
     if (url.pathname === "/pokemon") {
       return Response.redirect(url.origin + "/pokemon/", 301);
     }
+
+    if ((url.pathname === "/pokemon/" || url.pathname === "/pokemon/index.html") && request.method === "GET" && url.searchParams.has("_rfversioncheck")) return guestVersionResponse(request,env);
+
+    if ((url.pathname === "/pokemon/" || url.pathname === "/pokemon/index.html") && request.method === "GET" && url.searchParams.get("rf_member") !== "1") return guestResponse("pokemon",url.searchParams.get("rf_guest") !== "1");
 
     if (url.pathname === "/pokemon/") {
       return servePokemon(request, env, "/");
