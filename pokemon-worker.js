@@ -448,12 +448,6 @@ function addSharedAuthShell(response) {
                   reveal();
                   window.rfChallengeWelcomeContext = {client, userId:data.session.user.id, challenge:'pokemon'};
                   window.dispatchEvent(new Event('rf-challenge-welcome-ready'));
-                  if (location.origin === 'https://thereadingfrenzy.com' &&
-                      data.session.user.id === '4040f1b9-c82b-4c0b-b99b-ae4a01daa15c') {
-                    import('/api/adult-test-view-switch.js')
-                      .then(({ mount }) => mount(client, document.getElementById('rf-hub-topbar'), 'pokemon'))
-                      .catch((error) => console.warn('Adult Test View switch unavailable', error));
-                  }
                 })
                 .catch((error) => {
                   console.warn('Could not initialize shared auth', error);
