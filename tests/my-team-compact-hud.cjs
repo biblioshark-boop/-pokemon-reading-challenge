@@ -14,8 +14,8 @@ assert(css.includes('height:100dvh') && css.includes('grid-template-rows:auto mi
 assert(css.includes('overflow:auto'),'long member lists must remain accessible');
 new vm.Script(fragment);
 assert(fragment.includes('get_team_page_preview') && fragment.includes('renderMyTeamCheerFeedRows'));
+let source=fragment;
 for(const p of ['pokemon-my-team-bonus-points.patch.json','pokemon-my-team-personal-contribution.patch.json']){
- let source=fragment;
  for(const change of JSON.parse(read(p))){
   assert.equal(source.split(change.old).length-1,1,'patch context '+p);
   source=source.replace(change.old,change.new);
