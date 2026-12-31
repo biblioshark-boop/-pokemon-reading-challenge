@@ -727,3 +727,106 @@ body.team-pattern-page #myteamPage{background:transparent!important}
   }
 }
 
+
+/* My Team: compact desktop HUD. Other pages and the mobile layout stay independent. */
+#myteamPage .myteam-hud-header,
+#myteamPage .myteam-hud-grid,
+#myteamPage .myteam-hud-feed{display:grid;gap:12px;min-width:0}
+#myteamPage .myteam-hud-header{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:stretch;margin-bottom:12px}
+#myteamPage .myteam-hud-grid{grid-template-columns:minmax(0,2.1fr) minmax(0,.9fr) minmax(0,.9fr)}
+#myteamPage .myteam-hud-feed{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+#myteamPage .myteam-hud-grid > *,#myteamPage .myteam-hud-feed > *,
+#myteamPage .myteam-hud-header > *{min-width:0}
+#myteamPage .myteam-hud-grid h3,#myteamPage .myteam-hud-header h3{font-size:16px;margin:0 0 8px}
+#myteamPage .myteam-cheer-panel{position:static;min-height:0;margin:0}
+#myteamPage .myteam-activity-art{width:36px;height:36px;object-fit:contain;flex:0 0 36px}
+#myteamPage .myteam-activity-row{gap:7px;padding:7px;justify-content:flex-start}
+#myteamPage .myteam-activity-main{flex:1;min-width:0}
+#myteamPage .myteam-activity-time{flex:none}
+#myteamPage .myteam-hud-contributors .myteam-panel-note{display:none}
+#myteamPage .myteam-hud-contributors .myteam-podium-card{min-width:0}
+#myteamPage .myteam-hud-cheers .myteam-cheer-post{grid-template-columns:30px minmax(0,1fr);gap:6px;padding:7px}
+#myteamPage .myteam-hud-cheers .myteam-cheer-emote{width:30px;height:30px;padding:4px}
+#myteamPage .myteam-hud-cheers .myteam-cheer-time{grid-column:2}
+#myteamPage .myteam-hud-grid .myteam-cheer-choices{display:grid;grid-template-columns:1fr;gap:6px}
+#myteamPage .myteam-hud-grid .myteam-cheer-choice{width:100%;max-width:none;padding:6px 8px;border-radius:10px}
+@media(min-width:901px){
+ body:has(#myteamPage.active){height:100dvh;min-height:0;padding-bottom:0;overflow:hidden;display:flex;flex-direction:column}
+ body:has(#myteamPage.active) > header{flex:none;padding:8px 16px}
+ body:has(#myteamPage.active) > main{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;max-width:1540px;padding:10px 16px calc(76px + env(safe-area-inset-bottom))}
+ #myteamPage.active{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:0!important;overflow:hidden}
+ #myteamPage{--surface:#192630;--surface2:#24343f;--text:#f1f4f6;--muted:#b6c5ce;--line:#354753;color:var(--text)}
+ #myteamPage .myteam-hud-header{margin:0;gap:12px}
+ #myteamPage .myteam-hero{padding:12px 16px;border-radius:16px;box-shadow:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:92px}
+ #myteamPage .myteam-hero-inner{display:flex;flex:1;justify-content:space-between;align-items:center;gap:12px;min-width:0}
+ #myteamPage .myteam-name{font-size:clamp(22px,2.3vw,34px);margin-top:3px}
+ #myteamPage .myteam-sub{display:none}
+ #myteamPage .myteam-total{font-size:clamp(20px,2vw,30px);white-space:nowrap}
+ #myteamPage .myteam-total span{font-size:9px}
+ #myteamPage .myteam-leader{margin:0;padding:0;border:0;gap:6px;flex:none}
+ #myteamPage .myteam-leader img{width:38px;height:38px;padding:2px}
+ #myteamPage .myteam-leader-name{font-size:12px;max-width:130px;overflow-wrap:anywhere}
+ #myteamPage .myteam-leader-label,#myteamPage .myteam-kicker{font-size:9px}
+ #myteamPage .myteam-preview-note{font-size:9px;white-space:normal;letter-spacing:0;margin-top:3px}
+ #myteamPage .myteam-hud-header .myteam-panel,
+ #myteamPage .myteam-hud-grid > .myteam-panel,
+ #myteamPage .myteam-hud-grid > .my-team-members-panel,
+ #myteamPage .myteam-bonus-panel{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:12px;box-shadow:none;color:var(--text)}
+ #myteamPage .myteam-hud-contributors{display:flex;flex-direction:column;justify-content:center}
+ #myteamPage .myteam-hud-contributors .myteam-podium{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #myteamPage .myteam-hud-contributors .myteam-podium-card{display:flex;align-items:center;gap:5px;text-align:left;padding:6px;border-radius:10px}
+ #myteamPage .myteam-podium-medal{font-size:17px}
+ #myteamPage .myteam-podium-name{font-size:12px;margin:0;max-width:100%}
+ #myteamPage .myteam-podium-handle{display:none}
+ #myteamPage .myteam-podium-score{font-size:14px;margin:0 0 0 auto}
+ #myteamPage .myteam-podium-score span{font-size:8px}
+ #myteamPage .myteam-hud-grid{min-height:0;align-items:stretch}
+ #myteamPage .myteam-hud-grid > *{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#526775 transparent}
+ #myteamPage .myteam-hud-feed{align-items:start}
+ #myteamPage .myteam-panel-note{font-size:11px;margin:0 0 7px}
+ #myteamPage .myteam-activity-list,#myteamPage .myteam-cheer-feed{gap:5px}
+ #myteamPage .myteam-activity-row,#myteamPage .myteam-cheer-post,
+ #myteamPage .my-team-member-row{background:var(--surface2);border:1px solid var(--line);border-radius:9px}
+ #myteamPage .myteam-activity-row{flex-wrap:wrap}
+ #myteamPage .myteam-activity-time{font-size:9px}
+ #myteamPage .myteam-activity-mon,#myteamPage .myteam-cheer-message,
+ #myteamPage .my-team-member-name{font-size:12px;overflow-wrap:anywhere}
+ #myteamPage .myteam-activity-book{max-width:140px}
+ #myteamPage .myteam-hud-grid .myteam-cheer-head{display:block}
+ #myteamPage .myteam-cheer-badge{display:none}
+ #myteamPage .myteam-cheer-choice{font-size:12px;min-height:34px}
+ #myteamPage .myteam-cheer-choice .myteam-cheer-emote{width:24px;height:24px;flex-basis:24px;padding:3px}
+ #myteamPage .my-team-members-head{margin-bottom:8px}
+ #myteamPage .my-team-members-kicker{display:none}
+ #myteamPage .my-team-members-list{display:grid;gap:5px;max-height:none;overflow:visible}
+ #myteamPage .my-team-member-row{padding:6px;gap:6px}
+ #myteamPage .my-team-member-avatar{width:28px;height:28px;flex:0 0 28px;font-size:11px}
+ #myteamPage .my-team-member-leader{font-size:8px}
+ #myteamPage .myteam-bonus-panel{margin:0;min-height:0;max-height:27dvh;overflow:auto;scrollbar-width:thin}
+ #myteamPage .myteam-bonus-head{margin:0 0 6px;align-items:center}
+ #myteamPage .myteam-bonus-head h3{font-size:16px}
+ #myteamPage .myteam-bonus-copy{font-size:11px;margin:2px 0;line-height:1.25}
+ #myteamPage .myteam-bonus-grid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px}
+ #myteamPage .myteam-bonus-mon{max-height:66px;min-height:40px;aspect-ratio:auto;padding:3px;border-radius:9px}
+ #myteamPage .myteam-bonus-mon img{height:54px;max-height:100%;width:100%}
+ #myteamPage .myteam-bonus-x2,#myteamPage .myteam-bonus-caught{font-size:8px;padding:2px 3px}
+ #myteamPage .poke-dolls-heart-summary{min-width:0;max-width:220px}
+ #myteamPage .myteam-heart-meter{padding:6px}
+ #myteamPage .myteam-heart-next{font-size:9px}
+}
+@media(max-width:900px){
+ #myteamPage .myteam-hud-header{grid-template-columns:1fr}
+ #myteamPage .myteam-hud-grid{grid-template-columns:1fr 1fr}
+ #myteamPage .myteam-hud-activity{grid-column:1/-1}
+}
+@media(max-width:560px){
+ #myteamPage .myteam-hud-grid,#myteamPage .myteam-hud-feed{grid-template-columns:1fr}
+ #myteamPage .myteam-hud-activity{grid-column:auto}
+}
+
+#myteamPage .myteam-hud-member-count{display:inline-block;font-size:10px;letter-spacing:0;text-transform:none;margin-left:7px;opacity:.9}
+
+@media(min-width:901px){
+ body:has(#myteamPage.active) > main{max-width:1540px!important}
+ #myteamPage.active{max-width:none!important;width:100%!important}
+}
